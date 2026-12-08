@@ -85,19 +85,28 @@ footer{color:var(--mute);font-size:13px;padding-bottom:32px}
 <body>
 <header class="wrap">
  <h1>App-Store-Bewertungen</h1>
- <p>App-ID oder App-Store-Link eingeben, Länder wählen, abrufen. Danach filtern und als CSV oder JSON exportieren.</p>
+ <p>App wählen, Länder wählen, abrufen. Danach filtern und als CSV oder JSON exportieren.</p>
 </header>
 
 <main class="wrap">
 <section class="top">
  <form class="card" id="form" autocomplete="off">
   <div class="field">
-   <label class="l" for="app">App-ID oder App-Store-Link</label>
+   <label class="l" for="pick">App</label>
    <div class="row" style="flex-wrap:nowrap">
-    <input type="text" id="app" placeholder="z. B. https://apps.apple.com/de/app/…/id284882215" required>
+    <select id="pick">
+     <option value="440464115">myAudi (AUDI AG)</option>
+     <option value="1519034860">My BMW (BMW GROUP)</option>
+     <option value="582007913">Tesla (Tesla, Inc.)</option>
+     <option value="1487652920">Mercedes-Benz (Mercedes-Benz AG)</option>
+     <option value="other">Andere App …</option>
+    </select>
     <button class="go" id="go" type="submit">Abrufen</button>
    </div>
-   <div class="chips" id="saved" style="margin-top:10px"></div>
+   <div id="otherbox" hidden style="margin-top:10px">
+    <label class="l" for="app">App-ID oder App-Store-Link</label>
+    <input type="text" id="app" placeholder="z. B. https://apps.apple.com/de/app/…/id284882215">
+   </div>
   </div>
   <div class="field">
    <span class="l">Länder</span>
@@ -169,16 +178,15 @@ drawCC();
 $("countries").addEventListener("change",e=>{e.target.checked?selCC.add(e.target.value):selCC.delete(e.target.value);ls.set("asr.cc",[...selCC])});
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{const p=b.dataset.preset;selCC.clear();(p==="*"?Object.keys(CC):p?p.split(","):[]).forEach(c=>selCC.add(c));ls.set("asr.cc",[...selCC]);drawCC()}));
 
-/* Gespeicherte Apps */
-function drawApps(){
- $("saved").innerHTML=apps.map(a=>`<span class="app">${a.icon?`<img src="${esc(a.icon)}" alt="">`:""}<button type="button" data-open="${esc(a.id)}">${esc(a.name||a.id)}</button><button type="button" class="x" data-del="${esc(a.id)}" aria-label="${esc(a.name)} entfernen">×</button></span>`).join("");
+/* App-Auswahl */
+const PRESET=[...$("pick").options].map(o=>o.value).filter(v=>v!=="other");
+function drawApps(){}
+function syncPick(){
+ const other=$("pick").value==="other";$("otherbox").hidden=!other;
+ if(!other){cur=$("pick").value;ls.set("asr.current",cur);page=0;render()}
+ else{const id=parseId($("app").value);if(id){cur=id;ls.set("asr.current",cur);page=0;render()}else $("app").focus()}
 }
-$("saved").addEventListener("click",e=>{
- const o=e.target.closest("[data-open]"),d=e.target.closest("[data-del]");
- if(o){$("app").value=o.dataset.open;cur=o.dataset.open;ls.set("asr.current",cur);page=0;render()}
- if(d){apps=apps.filter(a=>a.id!==d.dataset.del);ls.set("asr.apps",apps);drawApps()}
-});
-drawApps();
+$("pick").addEventListener("change",syncPick);
 
 const parseId=s=>{s=s.trim();const m=s.match(/id(\d{6,})/)||s.match(/^(\d{6,})$/);return m?m[1]:null};
 const status=(t,err)=>{$("status").textContent=t;$("status").className="status"+(err?" err":"")};
@@ -224,7 +232,7 @@ function remember(info){
 
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();
- const id=parseId($("app").value);
+ const id=$("pick").value==="other"?parseId($("app").value):$("pick").value;
  if(!id)return status("Keine App-ID erkannt. Erwartet wird eine Zahl oder ein Link, der „id123456789“ enthält.",true);
  const ccs=[...selCC];if(!ccs.length)return status("Bitte mindestens ein Land wählen.",true);
  $("go").disabled=true;$("bar").hidden=false;const bar=$("bar").firstElementChild;bar.style.width="2%";
@@ -286,7 +294,7 @@ function opts(sel,vals,label){const v=sel.value;sel.innerHTML=`<option value="">
 
 function drawSum(list){
  const a=apps.find(x=>x.id===String(cur));
- if(!a&&!mine().length){$("sum").innerHTML=`<div class="head"><div><b>Noch keine Daten</b><small>Gib links eine App ein und klicke auf Abrufen. Beispiel-ID: 284882215</small></div></div><div class="big">–</div><div class="dist">${[5,4,3,2,1].map(s=>`<div><span>${s}★</span><span class="t"><i style="width:0"></i></span><b>0</b></div>`).join("")}</div>`;return}
+ if(!a&&!mine().length){$("sum").innerHTML=`<div class="head"><div><b>${esc(($("pick").value!=="other"&&$("pick").selectedOptions[0].textContent.replace(/ \(.*/,""))||"Noch keine Daten")}</b><small>Noch keine Bewertungen geladen. Länder wählen und auf Abrufen klicken.</small></div></div><div class="big">–</div><div class="dist">${[5,4,3,2,1].map(s=>`<div><span>${s}★</span><span class="t"><i style="width:0"></i></span><b>0</b></div>`).join("")}</div>`;return}
  const n=list.length,avg=n?list.reduce((s,r)=>s+r.rating,0)/n:0,cnt=[0,0,0,0,0,0];list.forEach(r=>cnt[r.rating]++);
  const max=Math.max(1,...cnt.slice(1));const days=list.map(r=>dayOf(r.date)).filter(Boolean).sort();
  $("sum").innerHTML=`<div class="head">${a&&a.icon?`<img src="${esc(a.icon)}" alt="">`:""}<div><b>${esc(a?a.name:"App "+cur)}</b><small>${esc(a&&a.dev||"")} · ID ${esc(cur)}</small></div></div>
@@ -330,7 +338,9 @@ $("json").addEventListener("click",()=>{
  download(fname("json"),JSON.stringify({exported:new Date().toISOString(),app:a,count:list.length,reviews:list},null,1),"application/json");status(`${list.length} Bewertungen als JSON exportiert.`);
 });
 
-if(cur)$("app").value=cur;
+if(cur&&PRESET.includes(String(cur)))$("pick").value=cur;
+else if(cur){$("pick").value="other";$("app").value=cur;$("otherbox").hidden=false}
+else cur=$("pick").value;
 render();
 }
 </script>

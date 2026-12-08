@@ -4,7 +4,7 @@ Kleine statische Website, um Bewertungen aus dem Apple App Store abzurufen, zu f
 
 ## Nutzung
 1. `index.html` im Browser öffnen (lokal per Doppelklick oder über GitHub Pages).
-2. App-ID oder App-Store-Link eingeben (z. B. `https://apps.apple.com/de/app/…/id284882215`), Länder wählen, **Abrufen**.
+2. App wählen (myAudi, My BMW, Tesla, Mercedes-Benz oder „Andere App …“ mit ID bzw. Link), Länder wählen, **Abrufen**.
 3. Nach Sternen, Zeitraum, Version, Land oder Stichwort filtern.
 4. **CSV exportieren** (Trennzeichen `;` passt zu deutschem Excel) oder **JSON exportieren**.
 
