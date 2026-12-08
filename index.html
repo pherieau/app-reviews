@@ -64,9 +64,10 @@ button:disabled{opacity:.5;cursor:default}
 .topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:28px}
 @media(max-width:860px){.topics{grid-template-columns:minmax(0,1fr)}}
 .tnote{grid-column:1/-1;margin:0}
-.tcard{border-radius:14px;padding:22px 24px;background:#14181a;color:#eef1ef;border:1px solid #2a3033;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 28px;align-content:start}
+.tcard{border-radius:14px;padding:22px 24px;background:#14181a;color:#eef1ef;border:1px solid #2a3033;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-content:start}
 .tcard h2{grid-column:1/-1;font-size:22px}
-.tcard .big{color:var(--mint);white-space:nowrap}
+.tcard .big{color:var(--mint);white-space:nowrap;font-size:clamp(44px,5.5vw,64px)}
+.tcard .of{max-width:13em}
 .tcard .of{font-size:14px;opacity:.8}
 .tcard .split{grid-column:1/-1;display:flex;height:14px;border-radius:7px;overflow:hidden;background:#ffffff22;margin-top:6px}
 .tcard .split i{display:block;height:100%}
