@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App-Store-Bewertungen</title>
+<meta name="description" content="Bewertungen und Kommentare aus dem Apple App Store für beliebige Apps und Länder abrufen, filtern und als CSV oder JSON exportieren.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiges Arbeitswerkzeug, Ergebnis zuerst
+   IDEA: ein Prüfbericht, der beim Abruf entsteht
+   PICTURE: großes Kennzahlenfeld (Schnitt + Sterneverteilung) neben den Eingaben, darunter die Tabelle
+   COLOUR and TYPE: schwarz/weiß plus Mintfeld #b8f5d0; Space Grotesk 700 + Inter
+   LAYOUT: Eingabe links, Kennzahlen rechts, Filter und Tabelle volle Breite */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fff,#0d0f10);--ink:light-dark(#0d0f10,#eef1ef);--mute:light-dark(#5b6360,#9aa39f);
+ --line:light-dark(#e3e6e4,#262a2b);--soft:light-dark(#f5f7f6,#16191a);--mint:#b8f5d0;--mintink:#0d2a1b;--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:22px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.wrap{padding-top:28px;padding-bottom:8px}
+header p{color:var(--mute);margin:6px 0 0;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding-block:20px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px}
+label.l{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input[type=text],input[type=search],input[type=date],select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input:focus-visible,select:focus-visible,button:focus-visible,.chip:focus-within{outline:3px solid #3fbf7f;outline-offset:2px}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:600}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.field{margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;font-size:14px;cursor:pointer;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.app{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border:1px solid var(--line);border-radius:99px;font-size:14px}
+.app img{width:28px;height:28px;border-radius:7px}
+.app button{min-height:28px;padding:0 8px;border:0;background:none;font-weight:500}
+.app .x{color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.status{font-size:14px;margin-top:12px;min-height:1.5em}.status.err{color:var(--err)}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:#3fbf7f;transition:width .2s}
+.sum{background:var(--mint);color:var(--mintink);border-radius:14px;padding:24px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-content:start}
+.sum .head{grid-column:1/-1;display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.sum .head img{width:52px;height:52px;border-radius:12px;background:#fff6}
+.sum .head b{font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.15}
+.sum .head small{display:block;font-size:13px;opacity:.75}
+.big{font-size:clamp(56px,8vw,84px)}
+.sum .of{font-size:14px;opacity:.8}
+.dist{display:grid;gap:5px;align-content:center}
+.dist div{display:grid;grid-template-columns:2.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.dist span.t{height:12px;background:#0d2a1b22;border-radius:4px;overflow:hidden}.dist span.t i{display:block;height:100%;background:var(--mintink)}
+.dist b{text-align:right;font-weight:500}
+.sum .meta{grid-column:1/-1;font-size:14px;border-top:1px solid #0d2a1b33;padding-top:10px;margin-top:6px}
+@media(max-width:520px){.sum{grid-template-columns:minmax(0,1fr)}}
+.filters{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:12px}
+@media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters .q{grid-column:1/-1}}
+.stars{display:flex;gap:4px;flex-wrap:wrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:8px 0 12px}
+.count{font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--ink);padding:8px 8px;white-space:nowrap;cursor:pointer;user-select:none}
+th[data-s]::after{content:" ↕";opacity:.35}th.asc::after{content:" ↑";opacity:1}th.desc::after{content:" ↓";opacity:1}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.st{white-space:nowrap;letter-spacing:1px}
+td .t{font-weight:600;display:block}
+td .c{white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:40px 8px;text-align:center;color:var(--mute)}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center;padding:16px 0 40px}
+footer{color:var(--mute);font-size:13px;padding-bottom:32px}
+.stack td.st{letter-spacing:0}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+ <h1>App-Store-Bewertungen</h1>
+ <p>App-ID oder App-Store-Link eingeben, Länder wählen, abrufen. Danach filtern und als CSV oder JSON exportieren.</p>
+</header>
+
+<main class="wrap">
+<section class="top">
+ <form class="card" id="form" autocomplete="off">
+  <div class="field">
+   <label class="l" for="app">App-ID oder App-Store-Link</label>
+   <div class="row" style="flex-wrap:nowrap">
+    <input type="text" id="app" placeholder="z. B. https://apps.apple.com/de/app/…/id284882215" required>
+    <button class="go" id="go" type="submit">Abrufen</button>
+   </div>
+   <div class="chips" id="saved" style="margin-top:10px"></div>
+  </div>
+  <div class="field">
+   <span class="l">Länder</span>
+   <div class="chips" id="countries"></div>
+   <div class="row" style="margin-top:8px">
+    <button type="button" data-preset="de,at,ch">DACH</button>
+    <button type="button" data-preset="de,at,ch,us,gb,fr,it,es,nl">Wichtigste</button>
+    <button type="button" data-preset="*">Alle</button>
+    <button type="button" data-preset="">Keine</button>
+   </div>
+  </div>
+  <div class="field" style="margin-bottom:0">
+   <span class="l">Frühere Exporte</span>
+   <div class="row">
+    <label class="chip" style="min-height:44px;padding:8px 14px;border-radius:10px"><input type="file" id="imp" accept=".json,application/json" multiple>JSON-Export laden und zusammenführen</label>
+    <button type="button" id="clear">Liste leeren</button>
+   </div>
+   <p class="hint">Apple liefert pro Land nur die neuesten 500 Bewertungen mit Text. Wer regelmäßig abruft und den letzten JSON-Export wieder lädt, baut ein vollständiges Archiv auf. Doppelte werden erkannt.</p>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <div class="bar" id="bar" hidden><i></i></div>
+ </form>
+
+ <aside class="sum" id="sum" aria-live="polite"></aside>
+</section>
+
+<section>
+ <div class="filters">
+  <div class="q"><label class="l" for="q">Suche in Titel, Text, Autor</label><input type="search" id="q" placeholder="Stichwort"></div>
+  <div><label class="l" for="from">Von</label><input type="date" id="from"></div>
+  <div><label class="l" for="to">Bis</label><input type="date" id="to"></div>
+  <div><label class="l" for="ver">Version</label><select id="ver"><option value="">Alle</option></select></div>
+  <div><label class="l" for="cc">Land</label><select id="cc"><option value="">Alle</option></select></div>
+ </div>
+ <div class="tools">
+  <div class="stars" id="stars" aria-label="Sterne"></div>
+  <div class="row">
+   <select id="sep" aria-label="CSV-Trennzeichen" style="width:auto"><option value=";">CSV mit ; (Excel DE)</option><option value=",">CSV mit ,</option></select>
+   <button type="button" id="csv">CSV exportieren</button>
+   <button type="button" id="json">JSON exportieren</button>
+  </div>
+ </div>
+ <div class="count" id="count"></div>
+ <table class="stack">
+  <thead><tr><th data-s="date">Datum</th><th data-s="rating">Sterne</th><th data-s="title">Bewertung</th><th data-s="version">Version</th><th data-s="country">Land</th><th data-s="author">Autor</th></tr></thead>
+  <tbody id="tb"></tbody>
+ </table>
+ <div class="pager" id="pager"></div>
+</section>
+</main>
+<footer class="wrap">Daten: öffentlicher Kundenbewertungs-Feed von Apple (itunes.apple.com). Bewertungen ohne Text und ältere als die neuesten 500 pro Land sind dort nicht enthalten. Alles läuft im Browser, gespeichert wird nur lokal in diesem Browser.</footer>
+
+<script>
+{
+const CC={de:"Deutschland",at:"Österreich",ch:"Schweiz",us:"USA",gb:"Großbritannien",fr:"Frankreich",it:"Italien",es:"Spanien",nl:"Niederlande",be:"Belgien",lu:"Luxemburg",se:"Schweden",dk:"Dänemark",no:"Norwegen",fi:"Finnland",pl:"Polen",pt:"Portugal",ie:"Irland",cz:"Tschechien",ca:"Kanada",au:"Australien",jp:"Japan",br:"Brasilien",mx:"Mexiko",in:"Indien",tr:"Türkei"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const PER=100;
+let reviews=ls.get("asr.reviews",[]);           // [{key,id,appId,appName,country,date,rating,title,content,version,author,votes}]
+let apps=ls.get("asr.apps",[]);                 // [{id,name,icon,dev}]
+let cur=ls.get("asr.current",null);             // app id currently shown
+let sort={k:"date",dir:-1},page=0,starSel=new Set([1,2,3,4,5]);
+
+/* Länder-Chips */
+const selCC=new Set(ls.get("asr.cc",["de","at","ch"]));
+function drawCC(){$("countries").innerHTML=Object.entries(CC).map(([c,n])=>`<label class="chip" title="${n}"><input type="checkbox" value="${c}" ${selCC.has(c)?"checked":""}>${c.toUpperCase()}</label>`).join("")}
+drawCC();
+$("countries").addEventListener("change",e=>{e.target.checked?selCC.add(e.target.value):selCC.delete(e.target.value);ls.set("asr.cc",[...selCC])});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{const p=b.dataset.preset;selCC.clear();(p==="*"?Object.keys(CC):p?p.split(","):[]).forEach(c=>selCC.add(c));ls.set("asr.cc",[...selCC]);drawCC()}));
+
+/* Gespeicherte Apps */
+function drawApps(){
+ $("saved").innerHTML=apps.map(a=>`<span class="app">${a.icon?`<img src="${esc(a.icon)}" alt="">`:""}<button type="button" data-open="${esc(a.id)}">${esc(a.name||a.id)}</button><button type="button" class="x" data-del="${esc(a.id)}" aria-label="${esc(a.name)} entfernen">×</button></span>`).join("");
+}
+$("saved").addEventListener("click",e=>{
+ const o=e.target.closest("[data-open]"),d=e.target.closest("[data-del]");
+ if(o){$("app").value=o.dataset.open;cur=o.dataset.open;ls.set("asr.current",cur);page=0;render()}
+ if(d){apps=apps.filter(a=>a.id!==d.dataset.del);ls.set("asr.apps",apps);drawApps()}
+});
+drawApps();
+
+const parseId=s=>{s=s.trim();const m=s.match(/id(\d{6,})/)||s.match(/^(\d{6,})$/);return m?m[1]:null};
+const status=(t,err)=>{$("status").textContent=t;$("status").className="status"+(err?" err":"")};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function lookup(id,countries){
+ for(const c of [...countries,"us"]){
+  try{const r=await fetch(`https://itunes.apple.com/lookup?id=${id}&country=${c}`);const d=await r.json();const x=d.results&&d.results[0];
+   if(x)return{id,name:x.trackName,icon:x.artworkUrl100||x.artworkUrl60,dev:x.artistName,avg:x.averageUserRating,cnt:x.userRatingCount}}catch{}
+ }
+ return{id,name:"App "+id};
+}
+
+async function fetchCountry(id,c,info,onPage){
+ const out=[];
+ for(let p=1;p<=10;p++){
+  const r=await fetch(`https://itunes.apple.com/${c}/rss/customerreviews/page=${p}/id=${id}/sortby=mostrecent/json`);
+  if(!r.ok){if(r.status===400||r.status===404)break;throw new Error("HTTP "+r.status)}
+  const d=await r.json();let e=d.feed&&d.feed.entry;if(!e)break;if(!Array.isArray(e))e=[e];
+  const rv=e.filter(x=>x["im:rating"]);
+  for(const x of rv){
+   const rid=x.id?.label;
+   out.push({key:c+":"+rid,id:rid,appId:id,appName:info.name||"",country:c,date:x.updated?.label||"",rating:+x["im:rating"].label,title:x.title?.label||"",content:x.content?.label||"",version:x["im:version"]?.label||"",author:x.author?.name?.label||"",votes:+(x["im:voteCount"]?.label||0)});
+  }
+  onPage(p);
+  if(rv.length<50)break;
+  await sleep(120);
+ }
+ return out;
+}
+
+function merge(list){
+ const m=new Map(reviews.map(r=>[r.appId+"|"+r.key,r]));let added=0;
+ for(const r of list){const k=r.appId+"|"+r.key;if(!m.has(k))added++;m.set(k,r)}
+ reviews=[...m.values()];
+ if(!ls.set("asr.reviews",reviews))status("Hinweis: zu viele Daten für den Browser-Speicher. Bitte als JSON exportieren, um sie zu behalten.",true);
+ return added;
+}
+function remember(info){
+ const i=apps.findIndex(a=>a.id===info.id);const a={id:info.id,name:info.name,icon:info.icon,dev:info.dev,avg:info.avg,cnt:info.cnt};
+ i<0?apps.unshift(a):apps[i]=a;ls.set("asr.apps",apps);drawApps();
+}
+
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const id=parseId($("app").value);
+ if(!id)return status("Keine App-ID erkannt. Erwartet wird eine Zahl oder ein Link, der „id123456789“ enthält.",true);
+ const ccs=[...selCC];if(!ccs.length)return status("Bitte mindestens ein Land wählen.",true);
+ $("go").disabled=true;$("bar").hidden=false;const bar=$("bar").firstElementChild;bar.style.width="2%";
+ try{
+  status("App wird gesucht …");
+  const info=await lookup(id,ccs);remember(info);cur=id;ls.set("asr.current",cur);
+  let all=[],errs=[],done=0;
+  for(const c of ccs){
+   status(`${info.name}: ${CC[c]||c.toUpperCase()} wird geladen (${done+1} von ${ccs.length}) …`);
+   try{all=all.concat(await fetchCountry(id,c,info,p=>{bar.style.width=Math.max(2,((done+p/10)/ccs.length)*100)+"%"}))}
+   catch(err){errs.push(c.toUpperCase())}
+   done++;bar.style.width=(done/ccs.length*100)+"%";
+  }
+  const added=merge(all);page=0;render();
+  status(`${all.length} Bewertungen abgerufen, davon ${added} neu.`+(errs.length?` Fehler bei: ${errs.join(", ")}.`:""),errs.length>0);
+ }catch(err){status("Abruf fehlgeschlagen: "+err.message+". Ist die Seite über http(s) oder als lokale Datei geöffnet?",true)}
+ finally{$("go").disabled=false;setTimeout(()=>{$("bar").hidden=true},600)}
+});
+
+/* Import / Leeren */
+$("imp").addEventListener("change",async e=>{
+ let n=0,added=0;
+ for(const f of e.target.files){
+  try{const d=JSON.parse(await f.text());const list=(Array.isArray(d)?d:d.reviews||[]).filter(r=>r&&r.key&&r.appId);
+   if(d.app&&d.app.id)remember(d.app);added+=merge(list);n+=list.length;if(list[0])cur=String(list[0].appId)}
+  catch{status(`„${f.name}“ ist kein gültiger Export.`,true);return}
+ }
+ ls.set("asr.current",cur);page=0;render();status(`${n} Bewertungen geladen, davon ${added} neu.`);e.target.value="";
+});
+$("clear").addEventListener("click",()=>{
+ if($("clear").dataset.ok!=="1"){$("clear").dataset.ok="1";$("clear").textContent="Wirklich leeren?";setTimeout(()=>{$("clear").dataset.ok="";$("clear").textContent="Liste leeren"},4000);return}
+ reviews=reviews.filter(r=>String(r.appId)!==String(cur));ls.set("asr.reviews",reviews);$("clear").dataset.ok="";$("clear").textContent="Liste leeren";page=0;render();status("Bewertungen dieser App gelöscht.");
+});
+
+/* Filter */
+$("stars").innerHTML=[5,4,3,2,1].map(s=>`<label class="chip"><input type="checkbox" value="${s}" checked>${"★".repeat(s)}</label>`).join("");
+$("stars").addEventListener("change",e=>{e.target.checked?starSel.add(+e.target.value):starSel.delete(+e.target.value);page=0;render()});
+["q","from","to","ver","cc"].forEach(i=>$(i).addEventListener("input",()=>{page=0;render()}));
+document.querySelectorAll("th[data-s]").forEach(th=>th.addEventListener("click",()=>{const k=th.dataset.s;sort={k,dir:sort.k===k?-sort.dir:(k==="date"||k==="rating"?-1:1)};render()}));
+
+const pad=n=>String(n).padStart(2,"0");
+const dayOf=s=>{const d=new Date(s);return isNaN(d)?"":`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const vcmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+const mine=()=>reviews.filter(r=>String(r.appId)===String(cur));
+
+function filtered(){
+ const q=$("q").value.trim().toLowerCase(),f=$("from").value,t=$("to").value,v=$("ver").value,c=$("cc").value;
+ const list=mine().filter(r=>{
+  if(!starSel.has(r.rating))return false;
+  const d=dayOf(r.date);if(f&&d<f)return false;if(t&&d>t)return false;
+  if(v&&r.version!==v)return false;if(c&&r.country!==c)return false;
+  if(q&&!(r.title+" "+r.content+" "+r.author).toLowerCase().includes(q))return false;return true});
+ const {k,dir}=sort;
+ list.sort((a,b)=>dir*(k==="version"?vcmp(a.version,b.version):k==="rating"?a.rating-b.rating:k==="date"?(new Date(a.date)-new Date(b.date)):String(a[k]).localeCompare(String(b[k]),"de")));
+ return list;
+}
+
+function opts(sel,vals,label){const v=sel.value;sel.innerHTML=`<option value="">Alle</option>`+vals.map(x=>`<option value="${esc(x)}">${esc(label?label(x):x)}</option>`).join("");if(vals.includes(v))sel.value=v}
+
+function drawSum(list){
+ const a=apps.find(x=>x.id===String(cur));
+ if(!a&&!mine().length){$("sum").innerHTML=`<div class="head"><div><b>Noch keine Daten</b><small>Gib links eine App ein und klicke auf Abrufen. Beispiel-ID: 284882215</small></div></div><div class="big">–</div><div class="dist">${[5,4,3,2,1].map(s=>`<div><span>${s}★</span><span class="t"><i style="width:0"></i></span><b>0</b></div>`).join("")}</div>`;return}
+ const n=list.length,avg=n?list.reduce((s,r)=>s+r.rating,0)/n:0,cnt=[0,0,0,0,0,0];list.forEach(r=>cnt[r.rating]++);
+ const max=Math.max(1,...cnt.slice(1));const days=list.map(r=>dayOf(r.date)).filter(Boolean).sort();
+ $("sum").innerHTML=`<div class="head">${a&&a.icon?`<img src="${esc(a.icon)}" alt="">`:""}<div><b>${esc(a?a.name:"App "+cur)}</b><small>${esc(a&&a.dev||"")} · ID ${esc(cur)}</small></div></div>
+ <div><div class="big">${n?avg.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}):"–"}</div><div class="of">Schnitt aus ${n.toLocaleString("de-DE")} ${n===1?"Bewertung":"Bewertungen"} (Filter)</div></div>
+ <div class="dist">${[5,4,3,2,1].map(s=>`<div><span>${s}★</span><span class="t"><i style="width:${cnt[s]/max*100}%"></i></span><b>${cnt[s]}</b></div>`).join("")}</div>
+ <div class="meta">${days.length?`Zeitraum ${days[0].split("-").reverse().join(".")} bis ${days.at(-1).split("-").reverse().join(".")}`:"Keine Bewertungen im Filter"}${a&&a.avg?` · Gesamtschnitt im Store ${(+a.avg).toLocaleString("de-DE",{maximumFractionDigits:2})} aus ${(+a.cnt||0).toLocaleString("de-DE")} Bewertungen (inkl. ohne Text)`:""}</div>`;
+}
+
+function render(){
+ const m=mine();
+ opts($("ver"),[...new Set(m.map(r=>r.version).filter(Boolean))].sort(vcmp).reverse());
+ opts($("cc"),[...new Set(m.map(r=>r.country))].sort(),c=>(CC[c]||c.toUpperCase()));
+ const list=filtered();drawSum(list);
+ document.querySelectorAll("th[data-s]").forEach(th=>th.className=th.dataset.s===sort.k?(sort.dir>0?"asc":"desc"):"");
+ $("count").textContent=m.length?`${list.length.toLocaleString("de-DE")} von ${m.length.toLocaleString("de-DE")} Bewertungen`:"";
+ const pages=Math.max(1,Math.ceil(list.length/PER));page=Math.min(page,pages-1);
+ const rows=list.slice(page*PER,page*PER+PER);
+ $("tb").innerHTML=rows.length?rows.map(r=>`<tr><td class="n">${esc(dayOf(r.date).split("-").reverse().join("."))}</td><td class="st" aria-label="${r.rating} Sterne">${"★".repeat(r.rating)}<span style="opacity:.25">${"★".repeat(5-r.rating)}</span></td><td><span class="t">${esc(r.title)}</span><span class="c">${esc(r.content)}</span></td><td class="n">${esc(r.version)}</td><td class="n">${esc(r.country.toUpperCase())}</td><td>${esc(r.author)}</td></tr>`).join("")
+  :`<tr><td colspan="6" class="empty">${m.length?"Keine Bewertung passt zu den Filtern.":"Noch keine Bewertungen geladen."}</td></tr>`;
+ $("pager").innerHTML=pages>1?`<button type="button" data-p="-1" ${page?"":"disabled"}>Zurück</button><span class="count">Seite ${page+1} von ${pages}</span><button type="button" data-p="1" ${page<pages-1?"":"disabled"}>Weiter</button>`:"";
+}
+$("pager").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;page+=+b.dataset.p;render();$("count").scrollIntoView({behavior:"smooth"})});
+
+/* Export */
+function download(name,text,type){
+ const blob=new Blob([text],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+function fname(ext){const a=apps.find(x=>x.id===String(cur));const n=(a&&a.name||"app").replace(/[^\wäöüÄÖÜß-]+/g,"-").replace(/^-|-$/g,"").slice(0,40);return `bewertungen-${n}-${cur}-${dayOf(new Date())}.${ext}`}
+$("csv").addEventListener("click",()=>{
+ const list=filtered();if(!list.length)return status("Nichts zu exportieren.",true);
+ const s=$("sep").value,q=v=>{v=String(v??"");return /["\n\r;,]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+ const cols=["id","appId","appName","country","date","rating","version","title","content","author","votes"];
+ const head=["Review-ID","App-ID","App","Land","Datum","Sterne","Version","Titel","Text","Autor","Stimmen"];
+ const lines=[head.join(s),...list.map(r=>cols.map(c=>q(c==="date"?dayOf(r.date):r[c])).join(s))];
+ download(fname("csv"),"﻿"+lines.join("\r\n"),"text/csv;charset=utf-8");status(`${list.length} Bewertungen als CSV exportiert.`);
+});
+$("json").addEventListener("click",()=>{
+ const list=filtered();if(!list.length)return status("Nichts zu exportieren.",true);
+ const a=apps.find(x=>x.id===String(cur))||{id:String(cur)};
+ download(fname("json"),JSON.stringify({exported:new Date().toISOString(),app:a,count:list.length,reviews:list},null,1),"application/json");status(`${list.length} Bewertungen als JSON exportiert.`);
+});
+
+if(cur)$("app").value=cur;
+render();
+}
+</script>
+</body>
+</html>
