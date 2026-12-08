@@ -64,6 +64,12 @@ button:disabled{opacity:.5;cursor:default}
 .topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:28px}
 @media(max-width:860px){.topics{grid-template-columns:minmax(0,1fr)}}
 .tnote{grid-column:1/-1;margin:0}
+.ratio{grid-column:1/-1;border-radius:14px;padding:20px 24px;background:#14181a;color:#eef1ef;border:1px solid #2a3033}
+.ratio h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+.ratio .rb{display:flex;height:40px;border-radius:8px;overflow:hidden;background:#ffffff1f}
+.ratio .rb i{display:flex;align-items:center;padding:0 12px;font-style:normal;font-weight:600;font-size:14px;color:#0d0f10;white-space:nowrap;overflow:hidden}
+.ratio .rb .f{background:#ff7a66}.ratio .rb .d{background:#ffb3a7}
+.ratio .lg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:14px;margin-top:8px;opacity:.85;font-variant-numeric:tabular-nums}
 .tcard{border-radius:14px;padding:22px 24px;background:#14181a;color:#eef1ef;border:1px solid #2a3033;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-content:start}
 .tcard h2{grid-column:1/-1;font-size:22px}
 .tcard .big{color:var(--mint);white-space:nowrap;font-size:clamp(44px,5.5vw,64px)}
@@ -163,6 +169,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:32px}
 </section>
 
 <section class="topics" aria-label="Auswertung nach Thema">
+ <div class="ratio" id="ratio"></div>
  <div class="tcard" id="t-fn"></div>
  <div class="tcard" id="t-ds"></div>
  <p class="hint tnote">Automatische Schlagwortanalyse deutscher und englischer Kommentare: Ein Kommentar zählt zu einem Thema, wenn er passende Begriffe enthält (Funktion: z. B. Verbindung, Laden, Verriegeln, Absturz, Login; Design: z. B. Optik, Layout, Bedienung, übersichtlich). Lob oder Kritik ergibt sich aus wertenden Wörtern im selben Satz, ohne solche aus den Sternen. Ironie und Kontext erkennt sie nicht, Kommentare in anderen Sprachen fließen kaum ein. Klick auf einen Balken filtert die Liste.</p>
@@ -341,6 +348,13 @@ function analyse(r){
 const TN={fn:"Funktion",ds:"Design"};
 function drawTopics(list){
  const tsel=$("topic").value;
+ {let f=0,d=0;for(const r of list){const a=analyse(r);if(a.fn===-1)f++;if(a.ds===-1)d++}
+  const t=f+d,pf=t?Math.round(f/t*100):0,pd=t?100-pf:0;
+  const N={f:"die Funktion",d:"das Design"},hi=f>d?"f":"d",lo=hi==="f"?"d":"f",a=Math.max(f,d),b=Math.min(f,d),x=b?a/b:0;
+  const head=!t?"Noch keine Kritik zu Funktion oder Design gefunden":f===d?"Funktion und Design werden gleich oft kritisiert":!b?`Kritik betrifft nur ${N[hi]}`:x>=1.95?`${N[hi][0].toUpperCase()+N[hi].slice(1)} wird ${x.toLocaleString("de-DE",{maximumFractionDigits:1})}-mal so oft kritisiert wie ${N[lo]}`:`${N[hi][0].toUpperCase()+N[hi].slice(1)} wird etwas öfter kritisiert als ${N[lo]}`;
+  $("ratio").innerHTML=`<h2>${esc(head)}</h2>
+  <div class="rb" role="img" aria-label="Kritik: ${pf} Prozent Funktion, ${pd} Prozent Design">${t?`<i class="f" style="width:${pf}%">${pf>=12?"Funktion "+pf+" %":""}</i><i class="d" style="width:${pd}%">${pd>=12?"Design "+pd+" %":""}</i>`:""}</div>
+  <div class="lg"><span>Kritik an der Funktion: ${f.toLocaleString("de-DE")} ${f===1?"Kommentar":"Kommentare"}</span><span>Kritik am Design: ${d.toLocaleString("de-DE")} ${d===1?"Kommentar":"Kommentare"}</span></div>`;}
  for(const k of ["fn","ds"]){
   const c={1:0,0:0,"-1":0};let n=0;for(const r of list){const v=analyse(r)[k];if(v!==null){c[v]++;n++}}
   const lob=n?Math.round(c[1]/n*100):0,kr=n?Math.round(c[-1]/n*100):0,max=Math.max(1,c[1],c[0],c[-1]);
