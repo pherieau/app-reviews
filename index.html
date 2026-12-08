@@ -61,7 +61,27 @@ button:disabled{opacity:.5;cursor:default}
 .dist b{text-align:right;font-weight:500}
 .sum .meta{grid-column:1/-1;font-size:14px;border-top:1px solid #0d2a1b33;padding-top:10px;margin-top:6px}
 @media(max-width:520px){.sum{grid-template-columns:minmax(0,1fr)}}
-.filters{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:12px}
+.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-bottom:28px}
+@media(max-width:860px){.topics{grid-template-columns:minmax(0,1fr)}}
+.tnote{grid-column:1/-1;margin:0}
+.tcard{border-radius:14px;padding:22px 24px;background:var(--ink);color:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 28px;align-content:start}
+.tcard h2{grid-column:1/-1;font-size:22px}
+.tcard .big{color:var(--mint)}
+.tcard .of{font-size:14px;opacity:.8}
+.tcard .split{grid-column:1/-1;display:flex;height:14px;border-radius:7px;overflow:hidden;background:#ffffff22;margin-top:6px}
+.tcard .split i{display:block;height:100%}
+.tcard .tb{display:grid;gap:6px;align-content:center}
+.tcard .tb button{all:unset;display:grid;grid-template-columns:4.6em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;cursor:pointer;min-height:30px;border-radius:6px;font-variant-numeric:tabular-nums}
+.tcard .tb button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.tcard .tb button[aria-pressed=true]{background:#ffffff1a}
+.tcard .tb span.t{height:12px;background:#ffffff1f;border-radius:4px;overflow:hidden}.tcard .tb span.t i{display:block;height:100%}
+.tcard .tb b{text-align:right;font-weight:500}
+.tcard .meta{grid-column:1/-1;font-size:13px;opacity:.75}
+.pos{background:var(--mint)}.neg{background:#ff7a66}.neu{background:#ffffff66}
+.tag{display:inline-block;font-size:12px;line-height:1;padding:4px 7px;border-radius:99px;margin:4px 4px 0 0;font-weight:600;color:#0d0f10}
+.tag.n0{background:var(--line);color:var(--ink)}
+@media(max-width:520px){.tcard{grid-template-columns:minmax(0,1fr)}}
+.filters{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:12px}
 @media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters .q{grid-column:1/-1}}
 .stars{display:flex;gap:4px;flex-wrap:wrap}
 .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:8px 0 12px}
@@ -75,7 +95,15 @@ td.st{white-space:nowrap;letter-spacing:1px}
 td .t{font-weight:600;display:block}
 td .c{white-space:pre-wrap;overflow-wrap:anywhere}
 .empty{padding:40px 8px;text-align:center;color:var(--mute)}
-.pager{display:flex;gap:8px;justify-content:center;align-items:center;padding:16px 0 40px}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center;padding:16px 0 8px}
+.acc{border:1px solid var(--line);border-radius:14px;padding:0 16px}
+.acc summary{min-height:52px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;cursor:pointer;font-weight:600;list-style:none}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::before{content:"▸";display:inline-block;transition:transform .15s}
+.acc[open] summary::before{transform:rotate(90deg)}
+.acc[open] summary{border-bottom:1px solid var(--line)}
+.acc summary .count{font-weight:400}
+@media(prefers-reduced-motion:reduce){.acc summary::before{transition:none}}
 footer{color:var(--mute);font-size:13px;padding-bottom:32px}
 .stack td.st{letter-spacing:0}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
@@ -133,6 +161,12 @@ footer{color:var(--mute);font-size:13px;padding-bottom:32px}
  <aside class="sum" id="sum" aria-live="polite"></aside>
 </section>
 
+<section class="topics" aria-label="Auswertung nach Thema">
+ <div class="tcard" id="t-fn"></div>
+ <div class="tcard" id="t-ds"></div>
+ <p class="hint tnote">Automatische Schlagwortanalyse deutscher und englischer Kommentare: Ein Kommentar zählt zu einem Thema, wenn er passende Begriffe enthält (Funktion: z. B. Verbindung, Laden, Verriegeln, Absturz, Login; Design: z. B. Optik, Layout, Bedienung, übersichtlich). Lob oder Kritik ergibt sich aus wertenden Wörtern im selben Satz, ohne solche aus den Sternen. Ironie und Kontext erkennt sie nicht, Kommentare in anderen Sprachen fließen kaum ein. Klick auf einen Balken filtert die Liste.</p>
+</section>
+
 <section>
  <div class="filters">
   <div class="q"><label class="l" for="q">Suche in Titel, Text, Autor</label><input type="search" id="q" placeholder="Stichwort"></div>
@@ -140,6 +174,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:32px}
   <div><label class="l" for="to">Bis</label><input type="date" id="to"></div>
   <div><label class="l" for="ver">Version</label><select id="ver"><option value="">Alle</option></select></div>
   <div><label class="l" for="cc">Land</label><select id="cc"><option value="">Alle</option></select></div>
+  <div><label class="l" for="topic">Thema</label><select id="topic"><option value="">Alle</option><option value="fn">Funktion erwähnt</option><option value="fn:1">Funktion gelobt</option><option value="fn:-1">Funktion kritisiert</option><option value="ds">Design erwähnt</option><option value="ds:1">Design gelobt</option><option value="ds:-1">Design kritisiert</option></select></div>
  </div>
  <div class="tools">
   <div class="stars" id="stars" aria-label="Sterne"></div>
@@ -149,13 +184,16 @@ footer{color:var(--mute);font-size:13px;padding-bottom:32px}
    <button type="button" id="json">JSON exportieren</button>
   </div>
  </div>
- <div class="count" id="count"></div>
+ <details class="acc" id="acc">
+ <summary><span>Kommentare anzeigen</span> <span class="count" id="count"></span></summary>
  <table class="stack">
   <thead><tr><th data-s="date">Datum</th><th data-s="rating">Sterne</th><th data-s="title">Bewertung</th><th data-s="version">Version</th><th data-s="country">Land</th><th data-s="author">Autor</th></tr></thead>
   <tbody id="tb"></tbody>
  </table>
  <div class="pager" id="pager"></div>
+ </details>
 </section>
+<div style="height:40px"></div>
 </main>
 <footer class="wrap">Daten: öffentlicher Kundenbewertungs-Feed von Apple (itunes.apple.com). Bewertungen ohne Text und ältere als die neuesten 500 pro Land sind dort nicht enthalten. Alles läuft im Browser, gespeichert wird nur lokal in diesem Browser.</footer>
 
@@ -270,7 +308,7 @@ $("clear").addEventListener("click",()=>{
 /* Filter */
 $("stars").innerHTML=[5,4,3,2,1].map(s=>`<label class="chip"><input type="checkbox" value="${s}" checked>${"★".repeat(s)}</label>`).join("");
 $("stars").addEventListener("change",e=>{e.target.checked?starSel.add(+e.target.value):starSel.delete(+e.target.value);page=0;render()});
-["q","from","to","ver","cc"].forEach(i=>$(i).addEventListener("input",()=>{page=0;render()}));
+["q","from","to","ver","cc","topic"].forEach(i=>$(i).addEventListener("input",()=>{page=0;render()}));
 document.querySelectorAll("th[data-s]").forEach(th=>th.addEventListener("click",()=>{const k=th.dataset.s;sort={k,dir:sort.k===k?-sort.dir:(k==="date"||k==="rating"?-1:1)};render()}));
 
 const pad=n=>String(n).padStart(2,"0");
@@ -278,13 +316,54 @@ const dayOf=s=>{const d=new Date(s);return isNaN(d)?"":`${d.getFullYear()}-${pad
 const vcmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 const mine=()=>reviews.filter(r=>String(r.appId)===String(cur));
 
-function filtered(){
- const q=$("q").value.trim().toLowerCase(),f=$("from").value,t=$("to").value,v=$("ver").value,c=$("cc").value;
+/* Themen-Analyse (Schlagwörter DE/EN) */
+const W=a=>new RegExp("(?<![\\p{L}])("+a.join("|")+")","iu");
+const TOPIC={
+ fn:W(["funktion","feature","funkti","klima","standheiz","vorklimat","heizung","verriegel","entriegel","abschlie","aufschlie","schlüssel","key","lock","unlock","laden","ladestand","ladevorgang","lade","akku","batterie","reichweite","tank","verbindung","verbind","verbunden","connect","bluetooth","login","anmeld","einlogg","passwort","password","sign in","absturz","abstürz","stürzt","crash","bug","fehler","error","funktioniert","geht nicht","works","working","doesn","synchron","sync","push","benachricht","notification","ortung","standort","location","fernzugriff","remote","fernsteuer","parken","park","fenster","hupe","licht","navi","route","ziel","termin","service","update","daten","aktualis","laggy","langsam","slow","lädt","loading","timeout","wallbox","charging","charge","climate","heating","summon","sentry","wächter","kamera","camera"]),
+ ds:W(["design","layout","optik","optisch","aussehen","aussieht","sieht","look","gestalt","oberfläche","benutzeroberfläche","interface","ui","ux","übersicht","unübersicht","aufgeräumt","überladen","clutter","clean","menü","menu","bedien","usability","intuitiv","intuitive","navigation","navigier","farbe","farben","color","colour","schrift","font","icon","symbol","dark mode","darkmode","dunkelmodus","widget","startseite","home screen","animation","modern","altbacken","veraltet","outdated","hübsch","schick","beautiful","ugly","hässlich","ansprechend","elegant","stylish"])};
+const POS=W(["gut","super","top","toll","klasse","prima","perfekt","genial","großartig","hervorragend","exzellent","spitze","schön","schick","hübsch","übersichtlich","intuitiv","einfach","schnell","zuverlässig","stabil","praktisch","nützlich","hilfreich","gelungen","angenehm","modern","elegant","ansprechend","aufgeräumt","besser","verbessert","liebe","mag","empfehle","zufrieden","begeistert","funktioniert einwandfrei","funktioniert gut","funktioniert super","funktioniert perfekt","läuft","good","great","excellent","awesome","amazing","perfect","love","nice","beautiful","clean","intuitive","easy","fast","reliable","stable","useful","helpful","smooth","improved","better","best","works great","works well","works perfectly"]);
+const NEG=W(["schlecht","mies","katastroph","furchtbar","schrecklich","grausam","unbrauchbar","nutzlos","sinnlos","nervig","nervt","ärgerlich","enttäusch","frust","umständlich","kompliziert","unübersichtlich","überladen","verwirrend","langsam","träge","hängt","instabil","unzuverlässig","absturz","abstürz","stürzt","crash","bug","fehler","error","fehlt","vermisse","hässlich","altbacken","veraltet","lieblos","schlimmer","verschlimm","geht nicht","funktioniert nicht","funktioniert gar nicht","klappt nicht","lädt nicht","keine verbindung","nicht mehr","leider","bad","terrible","awful","horrible","useless","worst","worse","annoying","broken","buggy","slow","laggy","unstable","unreliable","confusing","cluttered","ugly","outdated","disappoint","frustrat","doesn't work","does not work","doesnt work","not working","won't","can't","cannot","fails","failed","missing"]);
+const NEGATE=/(?<![\p{L}])(nicht|kein|keine|keinen|nie|niemals|not|no|never|isn't|isnt|wasn't|kaum|wenig|alles andere als|anything but)(?![\p{L}])/iu;
+function count(re,t){let n=0;const g=new RegExp(re.source,"giu");let m;while((m=g.exec(t))){const before=t.slice(Math.max(0,m.index-24),m.index);if(re===POS&&NEGATE.test(before))n--;else n++}return n}
+const AN=new Map();
+function analyse(r){
+ let a=AN.get(r.key+r.appId);if(a)return a;
+ const sents=(r.title+". "+r.content).split(/[.!?\n;]+|\s[-–]\s/).filter(x=>x.trim());
+ const res={fn:null,ds:null};
+ for(const k of ["fn","ds"]){
+  let hit=false,sc=0;
+  for(const x of sents){if(!TOPIC[k].test(x))continue;hit=true;const p=count(POS,x),n=count(NEG,x);sc+=(p>0?p:0)-n-(p<0?-p:0)}
+  if(hit){if(sc===0)sc=r.rating>=4?1:r.rating<=2?-1:0;res[k]=Math.sign(sc)}
+ }
+ AN.set(r.key+r.appId,res);return res;
+}
+const TN={fn:"Funktion",ds:"Design"};
+function drawTopics(list){
+ const tsel=$("topic").value;
+ for(const k of ["fn","ds"]){
+  const c={1:0,0:0,"-1":0};let n=0;for(const r of list){const v=analyse(r)[k];if(v!==null){c[v]++;n++}}
+  const lob=n?Math.round(c[1]/n*100):0,kr=n?Math.round(c[-1]/n*100):0,max=Math.max(1,c[1],c[0],c[-1]);
+  const verdict=!n?"Keine Kommentare zu diesem Thema":c[1]>c[-1]*1.2?"überwiegend gelobt":c[-1]>c[1]*1.2?"überwiegend kritisiert":"gemischt";
+  const bar=(v,lbl,cls)=>`<button type="button" data-t="${k}:${v}" aria-pressed="${tsel===k+":"+v}"><span>${lbl}</span><span class="t"><i class="${cls}" style="width:${c[v]/max*100}%"></i></span><b>${c[v]}</b></button>`;
+  $("t-"+k).innerHTML=`<h2>${TN[k]}: ${verdict}</h2>
+  <div><div class="big">${n?lob+" %":"–"}</div><div class="of">Lob in ${n.toLocaleString("de-DE")} Kommentaren zur ${TN[k]}${n?`, ${kr} % Kritik`:""}</div></div>
+  <div class="tb">${bar(1,"Lob","pos")}${bar(0,"Neutral","neu")}${bar(-1,"Kritik","neg")}</div>
+  <div class="split" aria-hidden="true"><i class="pos" style="width:${n?c[1]/n*100:0}%"></i><i class="neu" style="width:${n?c[0]/n*100:0}%"></i><i class="neg" style="width:${n?c[-1]/n*100:0}%"></i></div>
+  <div class="meta">${list.length?`${Math.round(n/list.length*100)} % der ${list.length.toLocaleString("de-DE")} Kommentare im Filter sprechen das Thema an`:"Noch keine Kommentare"}</div>`;
+ }
+}
+document.querySelector(".topics").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;$("topic").value=$("topic").value===b.dataset.t?"":b.dataset.t;page=0;render();$("acc").open=true});
+const tagHtml=r=>{const a=analyse(r);return ["fn","ds"].filter(k=>a[k]!==null).map(k=>`<span class="tag ${a[k]>0?"pos":a[k]<0?"neg":"n0"}">${TN[k]} ${a[k]>0?"+":a[k]<0?"−":"○"}</span>`).join("")};
+
+function filtered(noTopic){
+ const tp=$("topic").value,q=$("q").value.trim().toLowerCase(),f=$("from").value,t=$("to").value,v=$("ver").value,c=$("cc").value;
  const list=mine().filter(r=>{
   if(!starSel.has(r.rating))return false;
   const d=dayOf(r.date);if(f&&d<f)return false;if(t&&d>t)return false;
   if(v&&r.version!==v)return false;if(c&&r.country!==c)return false;
-  if(q&&!(r.title+" "+r.content+" "+r.author).toLowerCase().includes(q))return false;return true});
+  if(q&&!(r.title+" "+r.content+" "+r.author).toLowerCase().includes(q))return false;
+  if(tp&&!noTopic){const [k,v]=tp.split(":"),a=analyse(r)[k];if(a===null||(v!==undefined&&a!==+v))return false}
+  return true});
  const {k,dir}=sort;
  list.sort((a,b)=>dir*(k==="version"?vcmp(a.version,b.version):k==="rating"?a.rating-b.rating:k==="date"?(new Date(a.date)-new Date(b.date)):String(a[k]).localeCompare(String(b[k]),"de")));
  return list;
@@ -307,16 +386,16 @@ function render(){
  const m=mine();
  opts($("ver"),[...new Set(m.map(r=>r.version).filter(Boolean))].sort(vcmp).reverse());
  opts($("cc"),[...new Set(m.map(r=>r.country))].sort(),c=>(CC[c]||c.toUpperCase()));
- const list=filtered();drawSum(list);
+ const list=filtered();drawSum(list);drawTopics(filtered(true));
  document.querySelectorAll("th[data-s]").forEach(th=>th.className=th.dataset.s===sort.k?(sort.dir>0?"asc":"desc"):"");
  $("count").textContent=m.length?`${list.length.toLocaleString("de-DE")} von ${m.length.toLocaleString("de-DE")} Bewertungen`:"";
  const pages=Math.max(1,Math.ceil(list.length/PER));page=Math.min(page,pages-1);
  const rows=list.slice(page*PER,page*PER+PER);
- $("tb").innerHTML=rows.length?rows.map(r=>`<tr><td class="n">${esc(dayOf(r.date).split("-").reverse().join("."))}</td><td class="st" aria-label="${r.rating} Sterne">${"★".repeat(r.rating)}<span style="opacity:.25">${"★".repeat(5-r.rating)}</span></td><td><span class="t">${esc(r.title)}</span><span class="c">${esc(r.content)}</span></td><td class="n">${esc(r.version)}</td><td class="n">${esc(r.country.toUpperCase())}</td><td>${esc(r.author)}</td></tr>`).join("")
+ $("tb").innerHTML=rows.length?rows.map(r=>`<tr><td class="n">${esc(dayOf(r.date).split("-").reverse().join("."))}</td><td class="st" aria-label="${r.rating} Sterne">${"★".repeat(r.rating)}<span style="opacity:.25">${"★".repeat(5-r.rating)}</span></td><td><span class="t">${esc(r.title)}</span><span class="c">${esc(r.content)}</span>${tagHtml(r)}</td><td class="n">${esc(r.version)}</td><td class="n">${esc(r.country.toUpperCase())}</td><td>${esc(r.author)}</td></tr>`).join("")
   :`<tr><td colspan="6" class="empty">${m.length?"Keine Bewertung passt zu den Filtern.":"Noch keine Bewertungen geladen."}</td></tr>`;
  $("pager").innerHTML=pages>1?`<button type="button" data-p="-1" ${page?"":"disabled"}>Zurück</button><span class="count">Seite ${page+1} von ${pages}</span><button type="button" data-p="1" ${page<pages-1?"":"disabled"}>Weiter</button>`:"";
 }
-$("pager").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;page+=+b.dataset.p;render();$("count").scrollIntoView({behavior:"smooth"})});
+$("pager").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;page+=+b.dataset.p;render();$("acc").scrollIntoView({behavior:"smooth"})});
 
 /* Export */
 function download(name,text,type){
@@ -328,8 +407,9 @@ $("csv").addEventListener("click",()=>{
  const list=filtered();if(!list.length)return status("Nichts zu exportieren.",true);
  const s=$("sep").value,q=v=>{v=String(v??"");return /["\n\r;,]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
  const cols=["id","appId","appName","country","date","rating","version","title","content","author","votes"];
- const head=["Review-ID","App-ID","App","Land","Datum","Sterne","Version","Titel","Text","Autor","Stimmen"];
- const lines=[head.join(s),...list.map(r=>cols.map(c=>q(c==="date"?dayOf(r.date):r[c])).join(s))];
+ const head=["Review-ID","App-ID","App","Land","Datum","Sterne","Version","Titel","Text","Autor","Stimmen","Funktion","Design"];
+ const lab=v=>v===null?"":v>0?"Lob":v<0?"Kritik":"neutral";
+ const lines=[head.join(s),...list.map(r=>{const a=analyse(r);return [...cols.map(c=>q(c==="date"?dayOf(r.date):r[c])),lab(a.fn),lab(a.ds)].join(s)})];
  download(fname("csv"),"﻿"+lines.join("\r\n"),"text/csv;charset=utf-8");status(`${list.length} Bewertungen als CSV exportiert.`);
 });
 $("json").addEventListener("click",()=>{
@@ -338,6 +418,8 @@ $("json").addEventListener("click",()=>{
  download(fname("json"),JSON.stringify({exported:new Date().toISOString(),app:a,count:list.length,reviews:list},null,1),"application/json");status(`${list.length} Bewertungen als JSON exportiert.`);
 });
 
+$("acc").open=ls.get("asr.acc",false);
+$("acc").addEventListener("toggle",()=>{ls.set("asr.acc",$("acc").open);$("acc").querySelector("summary span").textContent=$("acc").open?"Kommentare ausblenden":"Kommentare anzeigen"});
 if(cur&&PRESET.includes(String(cur)))$("pick").value=cur;
 else if(cur){$("pick").value="other";$("app").value=cur;$("otherbox").hidden=false}
 else cur=$("pick").value;
