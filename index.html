@@ -90,6 +90,15 @@ button:disabled{opacity:.45;cursor:default}
 .tag{display:inline-block;font-size:12px;line-height:1;padding:5px 9px;border-radius:999px;margin:6px 4px 0 0;font-weight:600;border:1px solid var(--ink)}
 .tag.pos{background:var(--ink);color:var(--bg)}.tag.neg{background:transparent;color:var(--ink);border-style:dashed}.tag.n0{background:transparent;color:var(--mute);border-color:var(--line)}
 @media(max-width:520px){.tcard{grid-template-columns:minmax(0,1fr)}}
+.quotes{background:var(--paper);border:1px solid var(--line);padding:24px 28px;display:grid;gap:18px;align-content:start}
+.quotes h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--mute);margin:0 0 4px}
+.quotes ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.quotes li{border-left:2px solid var(--ink);padding:2px 0 2px 14px}
+.quotes .neg li{border-left-style:dashed;border-left-color:var(--mute)}
+.quotes li b{display:block;font-weight:600}
+.quotes li p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}
+.quotes li small{display:block;margin-top:4px;font-size:12px;color:var(--mute)}
+.quotes .none{color:var(--mute);font-size:14px;margin:0}
 .filters{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr));gap:16px;align-items:end;margin-bottom:12px}
 @media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters .q{grid-column:1/-1}}
 .stars{display:flex;gap:4px;flex-wrap:wrap}
@@ -174,7 +183,9 @@ footer{color:var(--mute);font-size:13px;padding-bottom:40px;border-top:1px solid
  <div class="ratio" id="ratio"></div>
  <div class="tcard" id="t-fn"></div>
  <div class="tcard" id="t-ds"></div>
- <p class="hint tnote">Automatische Schlagwortanalyse deutscher und englischer Kommentare: Ein Kommentar zählt zu einem Thema, wenn er passende Begriffe enthält (Funktion: z. B. Verbindung, Laden, Verriegeln, Absturz, Login; Design: z. B. Optik, Layout, Bedienung, übersichtlich). Lob oder Kritik ergibt sich aus wertenden Wörtern im selben Satz, ohne solche aus den Sternen. Ironie und Kontext erkennt sie nicht, Kommentare in anderen Sprachen fließen kaum ein. Klick auf einen Balken filtert die Liste.</p>
+ <div class="quotes" id="q-fn"></div>
+ <div class="quotes" id="q-ds"></div>
+ <p class="hint tnote">Automatische Schlagwortanalyse deutscher und englischer Kommentare: Ein Kommentar zählt zu einem Thema, wenn er passende Begriffe enthält (Funktion: z. B. Verbindung, Laden, Verriegeln, Absturz, Login; Design: z. B. Optik, Layout, Bedienung, übersichtlich). Lob oder Kritik ergibt sich aus wertenden Wörtern im selben Satz, ohne solche aus den Sternen. Ironie und Kontext erkennt sie nicht, Kommentare in anderen Sprachen fließen kaum ein. Klick auf einen Balken filtert die Liste. Top-Kommentare: die mit den deutlichsten wertenden Aussagen zum Thema, bei Gleichstand die hilfreichsten und ausführlichsten.</p>
 </section>
 
 <section>
@@ -343,7 +354,7 @@ function analyse(r){
  for(const k of ["fn","ds"]){
   let hit=false,sc=0;
   for(const x of sents){if(!TOPIC[k].test(x))continue;hit=true;const p=count(POS,x),n=count(NEG,x);sc+=(p>0?p:0)-n-(p<0?-p:0)}
-  if(hit){if(sc===0)sc=r.rating>=4?1:r.rating<=2?-1:0;res[k]=Math.sign(sc)}
+  if(hit){res[k+"s"]=sc;if(sc===0)sc=r.rating>=4?1:r.rating<=2?-1:0;res[k]=Math.sign(sc)}
  }
  AN.set(r.key+r.appId,res);return res;
 }
@@ -367,6 +378,17 @@ function drawTopics(list){
   <div class="tb">${bar(1,"Lob","pos")}${bar(0,"Neutral","neu")}${bar(-1,"Kritik","neg")}</div>
   <div class="split" aria-hidden="true"><i class="pos" style="width:${n?c[1]/n*100:0}%"></i><i class="neu" style="width:${n?c[0]/n*100:0}%"></i><i class="neg" style="width:${n?c[-1]/n*100:0}%"></i></div>
   <div class="meta">${list.length?`${Math.round(n/list.length*100)} % der ${list.length.toLocaleString("de-DE")} Kommentare im Filter sprechen das Thema an`:"Noch keine Kommentare"}</div>`;
+ }
+}
+const short=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,"")+" …":t;
+function drawQuotes(list){
+ for(const k of ["fn","ds"]){
+  const pick=v=>list.filter(r=>analyse(r)[k]===v)
+   .map(r=>({r,s:Math.abs(analyse(r)[k+"s"]||0)+(v>0?(r.rating===5?1:0):(r.rating===1?1:0)),len:Math.min((r.title+r.content).length,400)}))
+   .sort((a,b)=>b.s-a.s||(b.r.votes||0)-(a.r.votes||0)||b.len-a.len||new Date(b.r.date)-new Date(a.r.date)).slice(0,3).map(x=>x.r);
+  const li=r=>`<li><b>${esc(r.title)}</b><p>${esc(short(r.content,220))}</p><small>${"★".repeat(r.rating)} · ${esc(dayOf(r.date).split("-").reverse().join("."))} · ${esc(r.country.toUpperCase())} · ${esc(r.author)}</small></li>`;
+  const blk=(v,h)=>{const l=pick(v);return `<div class="${v>0?"pos-l":"neg"}"><h3>${h}</h3>${l.length?`<ol>${l.map(li).join("")}</ol>`:`<p class="none">Keine passenden Kommentare im Filter.</p>`}</div>`};
+  $("q-"+k).innerHTML=`<h2>${TN[k]}: Top-Kommentare</h2>${blk(1,"Top 3 Lob")}${blk(-1,"Top 3 Kritik")}`;
  }
 }
 document.querySelector(".topics").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;$("topic").value=$("topic").value===b.dataset.t?"":b.dataset.t;page=0;render();$("acc").open=true});
@@ -403,7 +425,7 @@ function render(){
  const m=mine();
  opts($("ver"),[...new Set(m.map(r=>r.version).filter(Boolean))].sort(vcmp).reverse());
  opts($("cc"),[...new Set(m.map(r=>r.country))].sort(),c=>(CC[c]||c.toUpperCase()));
- const list=filtered();drawSum(list);drawTopics(filtered(true));
+ const list=filtered();drawSum(list);const nt=filtered(true);drawTopics(nt);drawQuotes(nt);
  document.querySelectorAll("th[data-s]").forEach(th=>th.className=th.dataset.s===sort.k?(sort.dir>0?"asc":"desc"):"");
  $("count").textContent=m.length?`${list.length.toLocaleString("de-DE")} von ${m.length.toLocaleString("de-DE")} Bewertungen`:"";
  const pages=Math.max(1,Math.ceil(list.length/PER));page=Math.min(page,pages-1);
